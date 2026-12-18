@@ -273,8 +273,8 @@
 
   function dibujarPastel(pz, serie, unidad, colores) {
     dibujar(pz.grafico, pastel(serie, unidad, colores));
-    if (!pz.conectado && pz.grafico.on) {
-      pz.conectado = true;
+    if (!pz.grafico._clicConectado && pz.grafico.on) {
+      pz.grafico._clicConectado = true;
       pz.grafico.on("plotly_click", function (ev) {
         var f = ev && ev.points && ev.points[0] && ev.points[0].label;
         if (f === undefined) return;
@@ -327,12 +327,13 @@
       pastel: pastelConLeyenda(fuentes, function (v) { estado.fuentes = v; }),
       rAnio: h("div"), rMes: h("div"),
       rTabla: h("div", { className: "desplazar" }), rTotal: h("div", { className: "total" }),
+      mesGrupo: h("div", { className: "grupo" }), listaMeses: meses, mesesVisibles: null,
     };
     return h("div", { id: "pagina-pump", className: "pagina" },
       h("div", { className: "fila-filtros" },
         botones("Año", anios, function () { return p.anio; }, function (v) { p.anio = v; }),
         botones("Trimestre", ordenar(M.valores(df, "trimestre")), function () { return p.trimestre; }, function (v) { p.trimestre = v; }),
-        botones("Mes", meses, function () { return p.mes; }, function (v) { p.mes = v; }),
+        ui.p.mesGrupo,
         h("span", { className: "ayuda" }, AYUDA)),
       h("div", { className: "con-lateral" },
         h("aside", {},
@@ -356,7 +357,22 @@
               ui.p.rTabla, ui.p.rTotal)))));
   }
 
+  /** Al elegir trimestre, el filtro Mes muestra solo sus meses y suelta los que quedan fuera */
+  function pintarMeses() {
+    var p = estado.p;
+    var visibles = ui.p.listaMeses.filter(function (x) {
+      return !p.trimestre.length || p.trimestre.indexOf("T" + (Math.floor(M.MESES.indexOf(x) / 3) + 1)) >= 0;
+    });
+    p.mes = p.mes.filter(function (x) { return visibles.indexOf(x) >= 0; });
+    if (ui.p.mesesVisibles && ui.p.mesesVisibles.join() === visibles.join()) return;
+    ui.p.mesesVisibles = visibles;
+    pintables = pintables.filter(function (c) { return !ui.p.mesGrupo.contains(c); });
+    llenar(ui.p.mesGrupo, h("div", { className: "rotulo" }, "Mes"),
+      seleccion(visibles, function () { return p.mes; }, function (v) { p.mes = v; }, "botones"));
+  }
+
   function actualizarPump() {
+    pintarMeses();
     var p = estado.p, fuente = estado.fuentes;
     var sinFuente = M.filtrar(estado.datos, { anio: p.anio, trimestre: p.trimestre, mes: p.mes, unidad: p.unidad });
     var df = M.filtrar(sinFuente, { fuente: fuente });
