@@ -1,0 +1,5 @@
+# Nunca subir datos: el tablero los carga en el navegador de cada persona
+*.xlsx
+*.xls
+*.csv
+~$*
