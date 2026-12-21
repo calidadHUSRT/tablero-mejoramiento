@@ -1,44 +1,60 @@
 # Tablero de Mejoramiento (versión web)
 
 La misma versión del tablero de Python, hecha solo con HTML y JavaScript. No necesita
-servidor con Python ni certificado propio: se puede publicar en GitHub Pages, que ya da HTTPS.
+servidor con Python ni certificado propio: está publicada en GitHub Pages, que ya da HTTPS:
+https://calidadhusrt.github.io/tablero-mejoramiento/
 
 ## Cómo se usa
 
-1. Abre la página.
-2. En **Actualizar datos**, carga la exportación de acciones del SGI tal como se descarga, o el
-   archivo `Acciones_Mejorado.xlsx` ya procesado.
-3. Haz clic en **Ver el reporte**.
+Al abrir la página, el tablero pide la **clave** una vez y muestra los datos publicados.
+Con "Recordar la clave en este equipo" no la vuelve a pedir en ese navegador.
 
-El Excel se lee dentro del navegador: **no se sube a ningún servidor**, ni siquiera a GitHub.
-Los datos quedan guardados solo en ese equipo y ese navegador, para no cargarlos cada vez. Para quitarlos,
-usa **Borrar los datos de este equipo**. Cada persona que abra la página debe cargar su propio Excel.
+## Publicar datos nuevos para todos
 
-También funciona sin internet: abre `index.html` con doble clic.
+1. En **Actualizar datos**, carga la exportación de acciones del SGI tal como se descarga
+   (o `Acciones_Mejorado.xlsx`). Revisa el resumen.
+2. En **Publicar para todos**, escribe la clave (mínimo 12 caracteres; usa siempre la misma)
+   y haz clic en **Generar datos.cifrado**. El archivo se descarga.
+3. Abre https://github.com/calidadHUSRT/tablero-mejoramiento/upload/main, arrastra
+   `datos.cifrado` y haz clic en **Commit changes**.
+4. En uno o dos minutos todos ven los datos nuevos. Quien tenga el tablero abierto los recibe
+   solo, en menos de 3 minutos, sin perder sus filtros.
 
-## Publicar en GitHub Pages
+`datos.cifrado` va cifrado con AES-256-GCM y una llave sacada de la clave (PBKDF2-SHA256,
+600.000 vueltas). Sin la clave no se puede leer, aunque el archivo esté en internet. El Excel
+nunca se sube: se procesa en el navegador.
 
-1. En GitHub, crea un repositorio nuevo (por ejemplo `tablero-mejoramiento`).
-2. Sube **el contenido de esta carpeta** (`index.html` debe quedar en la raíz del repositorio):
-   `index.html`, `app.js`, `datos.js`, `xlsx.js`, `plotly.min.js`, `estilo.css` y la carpeta `iconos`.
-   Desde la web: **Add file → Upload files**, arrastra los archivos y haz clic en **Commit changes**.
-3. Ve a **Settings → Pages**. En **Source** elige **Deploy from a branch**, rama `main`, carpeta `/ (root)`,
-   y guarda.
-4. En uno o dos minutos la página queda en `https://TU-USUARIO.github.io/tablero-mejoramiento/`.
+**La clave no se recupera.** Guárdala en un lugar seguro y compártela solo con quien deba ver
+el tablero, nunca en el repositorio. Si la cambias, todos deben escribir la nueva.
 
-**No subas archivos .xlsx al repositorio**: el tablero no los necesita y quedarían a la vista.
+## Publicar cambios del tablero
+
+Desde esta carpeta:
+
+```
+powershell -ExecutionPolicy Bypass -File publicar.ps1 "Describe el cambio"
+```
+
+El script marca una versión nueva en `version.json`, hace commit y `git push`. Quien tenga el
+tablero abierto ve el aviso **Hay una versión nueva del tablero** en menos de 3 minutos (o al
+volver a la pestaña), y la página carga los archivos nuevos sin Ctrl + F5.
 
 ## Archivos
 
-- `index.html`: la página.
-- `app.js`: páginas, filtros y gráficos (equivale a `app.py`).
+- `index.html`: la página; solo carga `cargar.js`.
+- `cargar.js`: lee `version.json` y carga estilos y scripts con esa versión (evita copias viejas).
+- `version.json`: versión del tablero; lo cambia `publicar.ps1`.
+- `app.js`: páginas, filtros, gráficos, clave y avisos (equivale a `app.py`).
 - `datos.js`: ETL y medidas (equivale a `etl.py`, `datos.py` y `privacidad.py`).
+- `compartir.js`: cifra y descifra `datos.cifrado`.
 - `xlsx.js`: lector de Excel, sin librerías.
 - `plotly.min.js`: librería de gráficos (Plotly 4.1.1, licencia MIT).
 - `estilo.css` e `iconos/`: estilos e íconos.
+- `datos.cifrado`: los datos publicados (cifrados). No existe hasta la primera publicación.
+
+**No subas archivos .xlsx, .xls ni .csv al repositorio**: el `.gitignore` los bloquea.
 
 ## Diferencias con la versión de Python
 
 - No genera `Acciones_Mejorado.xlsx` para descargar.
-- No pide clave de carga: cada persona carga los datos solo en su propio navegador.
 - Al cambiar las reglas del ETL o de las medidas, hay que cambiarlas en los dos lados.

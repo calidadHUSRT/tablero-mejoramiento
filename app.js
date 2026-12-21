@@ -547,8 +547,8 @@
       zona,
       ui.d.resultado,
       h("p", { className: "privado" }, "El archivo se procesa en este navegador: no se sube a ningún servidor. ",
-        "Los datos quedan guardados solo en este equipo para la próxima vez."),
-      h("button", { type: "button", className: "borrar", onclick: borrarDatos }, "Borrar los datos de este equipo")));
+        "Para que todos vean los datos nuevos, publícalos con una clave después de cargarlos."),
+      h("button", { type: "button", className: "borrar", onclick: borrarDatos }, "Borrar los datos y la clave de este equipo")));
   }
 
   function aviso(clase, texto) { return h("p", { className: clase, role: clase === "mal" ? "alert" : "status" }, texto); }
@@ -582,16 +582,75 @@
         return h("tr", {}, h("td", {}, f[0]), h("td", { className: "centro" }, f[1]));
       }))),
       antes && ahora < antes ? aviso("ojo", "Hay menos acciones que antes. Revisa que no sea una exportación antigua o con filtros.") : null,
-      h("button", { type: "button", className: "ver", onclick: function () { irA("pump"); } }, "Ver el reporte"));
+      h("button", { type: "button", className: "ver", onclick: function () { irA("pump"); } }, "Ver el reporte"),
+      bloquePublicar());
+  }
+
+  // ------------------------------------------------- Publicar para todos
+  var CLAVE_GUARDADA = "tablero-mejoramiento-clave";
+  var SUBIR_EN_GITHUB = "https://github.com/calidadHUSRT/tablero-mejoramiento/upload/main";
+
+  function claveGuardada() {
+    try { return localStorage.getItem(CLAVE_GUARDADA) || ""; } catch (e) { return ""; }
+  }
+  function guardarClave(clave) {
+    try { if (clave) localStorage.setItem(CLAVE_GUARDADA, clave); else localStorage.removeItem(CLAVE_GUARDADA); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  /** Cifra los datos cargados con la clave y descarga datos.cifrado para subirlo al repositorio */
+  function bloquePublicar() {
+    if (!window.Compartir || !Compartir.disponible()) {
+      return aviso("ojo", "Este navegador no puede cifrar los datos para publicarlos. Usa Edge o Chrome actualizados.");
+    }
+    var guardada = claveGuardada();
+    var clave = h("input", { type: "password", className: "clave", autocomplete: "new-password", value: guardada });
+    var otra = h("input", { type: "password", className: "clave", autocomplete: "new-password", value: guardada });
+    var salida = h("div", {});
+    var boton = h("button", { type: "button", className: "ver", onclick: async function () {
+      if (clave.value.length < 12) { llenar(salida, aviso("mal", "La clave debe tener al menos 12 caracteres.")); return; }
+      if (clave.value !== otra.value) { llenar(salida, aviso("mal", "Las dos claves no coinciden.")); return; }
+      boton.disabled = true;
+      llenar(salida, aviso("ojo", "Cifrando los datos…"));
+      try {
+        var texto = await Compartir.cifrar({ datos: estado.datos, origen: estado.origen }, clave.value);
+        var enlace = h("a", { href: URL.createObjectURL(new Blob([texto], { type: "application/octet-stream" })),
+          download: Compartir.ARCHIVO });
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        guardarClave(clave.value);
+        llenar(salida, aviso("bien", "Se descargó " + Compartir.ARCHIVO + ". Falta subirlo a GitHub:"),
+          h("ol", {},
+            h("li", {}, "Abre ", h("a", { href: SUBIR_EN_GITHUB, target: "_blank", rel: "noopener noreferrer" },
+              "Subir archivos al repositorio"), " (con la cuenta calidadHUSRT)."),
+            h("li", {}, "Arrastra el archivo ", h("b", {}, Compartir.ARCHIVO), " desde Descargas."),
+            h("li", {}, "Haz clic en ", h("b", {}, "Commit changes"), "."),
+            h("li", {}, "En uno o dos minutos todos ven los datos nuevos; quien tenga el tablero abierto, en unos minutos más.")),
+          h("p", {}, "Comparte la clave solo con quien deba ver el tablero, y nunca dentro del repositorio."));
+      } catch (e) {
+        llenar(salida, aviso("mal", "No se pudo cifrar: " + (e && e.message ? e.message : e)));
+      }
+      boton.disabled = false;
+    } }, "Generar " + (window.Compartir ? Compartir.ARCHIVO : "datos.cifrado"));
+    return h("section", { className: "publicar" },
+      h("h2", {}, "Publicar para todos"),
+      h("p", {}, "Estos datos solo se ven en este equipo. Para que todos los vean, se publican cifrados con una clave: ",
+        "sin ella nadie puede leerlos. Usa siempre la misma clave, o todos tendrán que escribir la nueva."),
+      h("label", { className: "rotulo" }, "Clave (mínimo 12 caracteres)"), clave,
+      h("label", { className: "rotulo" }, "Repite la clave"), otra,
+      h("div", {}, boton), salida);
   }
 
   async function borrarDatos() {
     if (!window.confirm("¿Borrar los datos guardados en este equipo? Tendrás que cargar el Excel otra vez.")) return;
     try { await Almacen.borrar(); } catch (e) { /* nada que borrar */ }
+    guardarClave("");
     estado.datos = [];
     estado.origen = "Sin datos";
+    estado.huella = null;
+    estado.pideClave = !!estado.publicado;
     construir();
-    llenar(ui.d.resultado, aviso("bien", "Listo: se borraron los datos de este equipo."));
+    llenar(ui.d.resultado, aviso("bien", "Listo: se borraron los datos y la clave de este equipo."));
   }
 
   // Datos guardados en este navegador (IndexedDB), para no cargar el Excel cada vez
@@ -620,10 +679,50 @@
 
   // ------------------------------------------------------------ Armado
   function sinDatosPagina(id) {
+    if (estado.pideClave) return h("div", { id: id, className: "pagina" }, formularioClave());
     return h("div", { id: id, className: "pagina" }, h("section", { className: "panel sin-datos" },
       h("h2", {}, "Aún no hay datos en este equipo"),
       h("p", {}, "Carga la exportación de acciones del SGI para ver el tablero."),
       h("button", { type: "button", className: "ver", onclick: function () { irA("datos"); } }, "Cargar el Excel")));
+  }
+
+  /** Datos publicados: se piden la clave una vez y, si se marca, queda guardada en este equipo */
+  function formularioClave() {
+    var clave = h("input", { type: "password", className: "clave", autocomplete: "current-password",
+      "aria-label": "Clave del tablero" });
+    var recordar = h("input", { type: "checkbox", checked: true });
+    var salida = h("div", {});
+    async function abrir(e) {
+      if (e) e.preventDefault();
+      llenar(salida, aviso("ojo", "Abriendo los datos…"));
+      try {
+        await usarPublicados(clave.value);
+        guardarClave(recordar.checked ? clave.value : "");
+        estado.claveSesion = clave.value;
+        construir();
+      } catch (err) {
+        llenar(salida, aviso("mal", err && err.message ? err.message : "No se pudieron abrir los datos."));
+        clave.select();
+      }
+    }
+    var forma = h("form", { onsubmit: abrir },
+      h("h2", {}, "Datos protegidos"),
+      h("p", {}, "Escribe la clave del tablero para ver los datos publicados."),
+      clave,
+      h("label", { className: "recordar" }, recordar, " Recordar la clave en este equipo"),
+      h("div", {}, h("button", { type: "submit", className: "ver" }, "Abrir")),
+      salida);
+    setTimeout(function () { clave.focus(); }, 0);
+    return h("section", { className: "panel sin-datos" }, forma);
+  }
+
+  /** Descifra los datos publicados y los deja como datos del tablero */
+  async function usarPublicados(clave) {
+    var contenido = await Compartir.descifrar(estado.publicado.texto, clave);
+    estado.datos = contenido.datos || [];
+    estado.origen = "Publicado · " + (contenido.origen || "");
+    estado.huella = estado.publicado.huella;
+    estado.pideClave = false;
   }
 
   function valoresPorDefecto() {
@@ -641,11 +740,11 @@
     estado.e = Object.assign(inicio(), { ver: "si", efe: "si" });
   }
 
-  function construir() {
+  function construir(conservarFiltros) {
     pintables = [];
     ui = {};
     var hay = estado.datos.length > 0;
-    if (hay) valoresPorDefecto();
+    if (hay && !conservarFiltros) valoresPorDefecto();
     var main = document.querySelector("main");
     llenar(main,
       h("header", {},
@@ -674,18 +773,85 @@
   }
 
   async function iniciar() {
-    try {
-      var guardado = await Almacen.leer();
-      if (guardado && guardado.datos && guardado.datos.length) {
-        estado.datos = guardado.datos;
-        estado.origen = guardado.origen;
+    estado.publicado = window.Compartir && Compartir.disponible() ? await Compartir.buscar() : null;
+    if (estado.publicado) {
+      var clave = claveGuardada();
+      if (clave) {
+        try { await usarPublicados(clave); estado.claveSesion = clave; } catch (e) { guardarClave(""); }
       }
-    } catch (e) { /* el navegador no permite guardar: se carga el Excel cada vez */ }
-    if (!estado.datos.length) estado.pagina = "datos";
+      estado.pideClave = !estado.datos.length;
+    } else {
+      try {
+        var guardado = await Almacen.leer();
+        if (guardado && guardado.datos && guardado.datos.length) {
+          estado.datos = guardado.datos;
+          estado.origen = guardado.origen + " (solo en este equipo)";
+        }
+      } catch (e) { /* el navegador no permite guardar: se carga el Excel cada vez */ }
+      if (!estado.datos.length) estado.pagina = "datos";
+    }
     construir();
+    vigilarNovedades();
+  }
+
+  // ------------------------------------- Novedades: versión nueva y datos nuevos
+  function anunciar(texto, boton, accion) {
+    var viejo = document.querySelector(".anuncio");
+    if (viejo) viejo.remove();
+    var cerrar = h("button", { type: "button", className: "cerrar", "aria-label": "Cerrar",
+      onclick: function () { caja.remove(); } }, "×");
+    var caja = h("div", { className: "anuncio", role: "status" }, h("span", {}, texto),
+      boton ? h("button", { type: "button", onclick: accion }, boton) : null, cerrar);
+    document.body.appendChild(caja);
+  }
+
+  var recargarAlVolver = false;
+
+  async function revisarNovedades() {
+    if (location.protocol === "file:") return;
+    // 1. Versión del tablero (la escribe publicar.ps1 en version.json)
+    try {
+      var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      var v = r.ok ? (await r.json()).version : "";
+      if (v && window.VERSION_TABLERO && v !== window.VERSION_TABLERO) {
+        if (document.hidden) { location.reload(); return; }
+        recargarAlVolver = true;
+        anunciar("Hay una versión nueva del tablero.", "Actualizar ahora", function () { location.reload(); });
+        return;
+      }
+    } catch (e) { /* sin conexión: se intenta más tarde */ }
+    // 2. Datos publicados nuevos (cada publicación tiene una huella distinta)
+    var clave = estado.claveSesion || claveGuardada();
+    if (!window.Compartir || !clave) return;
+    var nuevo = await Compartir.buscar();
+    if (!nuevo || nuevo.huella === estado.huella) return;
+    estado.publicado = nuevo;
+    try {
+      var hayAntes = estado.datos.length > 0;
+      await usarPublicados(clave);
+      construir(hayAntes);
+      anunciar("Se publicaron datos nuevos: " + estado.origen.replace("Publicado · ", "") + ".");
+    } catch (e) {
+      // La clave cambió: se pide la nueva
+      estado.datos = [];
+      estado.pideClave = true;
+      guardarClave("");
+      estado.claveSesion = "";
+      construir();
+      anunciar("Los datos se publicaron con otra clave. Escríbela para verlos.");
+    }
+  }
+
+  function vigilarNovedades() {
+    setInterval(revisarNovedades, 3 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) return;
+      if (recargarAlVolver) { location.reload(); return; }
+      revisarNovedades();
+    });
   }
 
   // Para pruebas desde la consola
-  window.Tablero = { estado: estado, actualizar: actualizar, irA: irA };
+  window.Tablero = { estado: estado, actualizar: actualizar, irA: irA, revisarNovedades: revisarNovedades };
   iniciar();
 })();

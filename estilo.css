@@ -421,3 +421,25 @@ button { font: inherit; }
   * { transition: none !important; scroll-behavior: auto !important; }
   .tarjeta:hover { transform: none; }
 }
+
+/* ------------------------------------------------ Datos publicados y avisos */
+.sin-datos form { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sin-datos .clave { margin: 0; }
+.recordar { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-suave); cursor: pointer; }
+.recordar input { accent-color: var(--azul); }
+.publicar { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.publicar .clave { display: block; margin-bottom: 10px; }
+.publicar ol { margin: 8px 0; padding-left: 22px; font-size: 13px; }
+.publicar li { margin: 3px 0; }
+.anuncio {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px);
+  padding: 10px 12px 10px 16px; border-radius: var(--radio);
+  background: var(--azul); color: #fff; box-shadow: var(--sombra-alta); font-size: 13px;
+}
+.anuncio button {
+  border: 0; border-radius: var(--radio-chico); padding: 5px 12px; cursor: pointer;
+  background: #fff; color: var(--azul); font-weight: 600;
+}
+.anuncio .cerrar { background: transparent; color: #fff; font-size: 18px; line-height: 1; padding: 2px 6px; }
+.anuncio button:focus-visible { outline: none; box-shadow: var(--foco); }
