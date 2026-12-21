@@ -3,3 +3,6 @@
 *.xls
 *.csv
 ~$*
+
+# Página para actualizar los datos: solo en el equipo de quien publica
+actualizar.html

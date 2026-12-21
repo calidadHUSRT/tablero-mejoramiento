@@ -6,19 +6,33 @@ https://calidadhusrt.github.io/tablero-mejoramiento/
 
 ## Cómo se usa
 
-Al abrir la página, el tablero pide la **clave** una vez y muestra los datos publicados.
-Con "Recordar la clave en este equipo" no la vuelve a pedir en ese navegador.
+El tablero público solo muestra PUMP, Planes de mejora y Efectividad: no tiene opción para
+cargar datos. Al abrirlo pide la **clave** una vez y muestra los datos publicados. Con
+"Recordar la clave en este equipo" no la vuelve a pedir en ese navegador.
 
-## Publicar datos nuevos para todos
+## Actualizar los datos (solo quien publica)
 
-1. En **Actualizar datos**, carga la exportación de acciones del SGI tal como se descarga
-   (o `Acciones_Mejorado.xlsx`). Revisa el resumen.
-2. En **Publicar para todos**, escribe la clave (mínimo 12 caracteres; usa siempre la misma)
-   y haz clic en **Generar datos.cifrado**. El archivo se descarga.
-3. Abre https://github.com/calidadHUSRT/tablero-mejoramiento/upload/main, arrastra
-   `datos.cifrado` y haz clic en **Commit changes**.
-4. En uno o dos minutos todos ven los datos nuevos. Quien tenga el tablero abierto los recibe
+La carga de datos está en `actualizar.html`, que vive solo en el equipo de quien publica:
+no se sube a GitHub (está en `.gitignore`).
+
+1. Abre `actualizar.html` con doble clic.
+2. En **Actualizar datos**, carga la exportación de acciones del SGI tal como se descarga
+   (o `Acciones_Mejorado.xlsx`). Revisa el resumen y, si quieres, las páginas del tablero.
+3. En **Publicar para todos**, escribe la clave (mínimo 12 caracteres; usa siempre la misma)
+   y haz clic en **Generar datos.cifrado**. El archivo queda en Descargas.
+4. En esta carpeta, ejecuta:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File publicar.ps1
+   ```
+
+   El script toma `datos.cifrado` de Descargas, lo pone aquí y lo sube a GitHub.
+   (Sin el script: https://github.com/calidadHUSRT/tablero-mejoramiento/upload/main,
+   arrastra el archivo y **Commit changes**.)
+5. En uno o dos minutos todos ven los datos nuevos. Quien tenga el tablero abierto los recibe
    solo, en menos de 3 minutos, sin perder sus filtros.
+
+Solo puede publicar quien tenga permiso de escritura en el repositorio de GitHub.
 
 `datos.cifrado` va cifrado con AES-256-GCM y una llave sacada de la clave (PBKDF2-SHA256,
 600.000 vueltas). Sin la clave no se puede leer, aunque el archivo esté en internet. El Excel
@@ -41,7 +55,8 @@ volver a la pestaña), y la página carga los archivos nuevos sin Ctrl + F5.
 
 ## Archivos
 
-- `index.html`: la página; solo carga `cargar.js`.
+- `index.html`: el tablero público; solo carga `cargar.js`.
+- `actualizar.html`: el tablero con la carga de datos; solo en el equipo de quien publica.
 - `cargar.js`: lee `version.json` y carga estilos y scripts con esa versión (evita copias viejas).
 - `version.json`: versión del tablero; lo cambia `publicar.ps1`.
 - `app.js`: páginas, filtros, gráficos, clave y avisos (equivale a `app.py`).

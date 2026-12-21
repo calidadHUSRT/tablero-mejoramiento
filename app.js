@@ -9,8 +9,11 @@
   var VERDE = "#59A33A", AZUL = "#2D386D", DORADO = "#AD8F21", ROJO = "#C62828", GRIS = "#C9CDD3";
   var ALMERA = "https://sgi.almeraim.com/sgi/secciones/sigspa/mod_estrategico/" +
     "mejoramiento/atender_recomendacion.php?atencionid=";
+  // actualizar.html (solo en el equipo de quien publica) abre el tablero en modo de actualización
+  var ADMIN = document.documentElement.getAttribute("data-modo") === "admin";
   var PAGINAS = [["pump", "PUMP"], ["planes", "Planes de mejora"], ["efectividad", "Efectividad"],
     ["datos", "Actualizar datos"]];
+  if (!ADMIN) PAGINAS = PAGINAS.filter(function (x) { return x[0] !== "datos"; });
   var AYUDA = "Clic: elige una opción. Ctrl + clic: suma o quita opciones.";
   var CONFIG = { displayModeBar: false, responsive: true };
   // Colores de las porciones, de la más grande a la más chica
@@ -619,12 +622,13 @@
         enlace.click();
         enlace.remove();
         guardarClave(clave.value);
-        llenar(salida, aviso("bien", "Se descargó " + Compartir.ARCHIVO + ". Falta subirlo a GitHub:"),
+        llenar(salida, aviso("bien", "Se descargó " + Compartir.ARCHIVO + ". Falta publicarlo:"),
           h("ol", {},
-            h("li", {}, "Abre ", h("a", { href: SUBIR_EN_GITHUB, target: "_blank", rel: "noopener noreferrer" },
-              "Subir archivos al repositorio"), " (con la cuenta calidadHUSRT)."),
-            h("li", {}, "Arrastra el archivo ", h("b", {}, Compartir.ARCHIVO), " desde Descargas."),
-            h("li", {}, "Haz clic en ", h("b", {}, "Commit changes"), "."),
+            h("li", {}, "En la carpeta web, ejecuta ", h("b", {}, "publicar.ps1"),
+              ": toma el archivo de Descargas y lo sube a GitHub."),
+            h("li", {}, "O, sin el script: abre ", h("a", { href: SUBIR_EN_GITHUB, target: "_blank", rel: "noopener noreferrer" },
+              "Subir archivos al repositorio"), ", arrastra ", h("b", {}, Compartir.ARCHIVO), " y haz clic en ",
+              h("b", {}, "Commit changes"), "."),
             h("li", {}, "En uno o dos minutos todos ven los datos nuevos; quien tenga el tablero abierto, en unos minutos más.")),
           h("p", {}, "Comparte la clave solo con quien deba ver el tablero, y nunca dentro del repositorio."));
       } catch (e) {
@@ -680,6 +684,11 @@
   // ------------------------------------------------------------ Armado
   function sinDatosPagina(id) {
     if (estado.pideClave) return h("div", { id: id, className: "pagina" }, formularioClave());
+    if (!ADMIN) {
+      return h("div", { id: id, className: "pagina" }, h("section", { className: "panel sin-datos" },
+        h("h2", {}, "Aún no hay datos publicados"),
+        h("p", {}, "Los datos aparecerán aquí cuando el área de calidad los publique.")));
+    }
     return h("div", { id: id, className: "pagina" }, h("section", { className: "panel sin-datos" },
       h("h2", {}, "Aún no hay datos en este equipo"),
       h("p", {}, "Carga la exportación de acciones del SGI para ver el tablero."),
@@ -748,14 +757,14 @@
     var main = document.querySelector("main");
     llenar(main,
       h("header", {},
-        h("h1", {}, "Mejoramiento"),
+        h("h1", {}, ADMIN ? "Mejoramiento · Actualizar datos" : "Mejoramiento"),
         radio(PAGINAS.map(function (x) { return [x[1], x[0]]; }), function () { return estado.pagina; },
           function (v) { estado.pagina = v; }, "pestanas"),
         h("span", { className: "origen" }, "Datos: " + estado.origen)),
       hay ? construirPump() : sinDatosPagina("pagina-pump"),
       hay ? construirPlanes() : sinDatosPagina("pagina-planes"),
       hay ? construirEfectividad() : sinDatosPagina("pagina-efectividad"),
-      construirDatos());
+      ADMIN ? construirDatos() : null);
     actualizar();
   }
 
@@ -773,14 +782,15 @@
   }
 
   async function iniciar() {
-    estado.publicado = window.Compartir && Compartir.disponible() ? await Compartir.buscar() : null;
+    // El tablero público solo muestra datos publicados; cargar un Excel es solo de actualizar.html
+    estado.publicado = !ADMIN && window.Compartir && Compartir.disponible() ? await Compartir.buscar() : null;
     if (estado.publicado) {
       var clave = claveGuardada();
       if (clave) {
         try { await usarPublicados(clave); estado.claveSesion = clave; } catch (e) { guardarClave(""); }
       }
       estado.pideClave = !estado.datos.length;
-    } else {
+    } else if (ADMIN) {
       try {
         var guardado = await Almacen.leer();
         if (guardado && guardado.datos && guardado.datos.length) {
@@ -791,7 +801,7 @@
       if (!estado.datos.length) estado.pagina = "datos";
     }
     construir();
-    vigilarNovedades();
+    if (!ADMIN) vigilarNovedades();
   }
 
   // ------------------------------------- Novedades: versión nueva y datos nuevos
