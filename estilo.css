@@ -425,8 +425,6 @@ button { font: inherit; }
 /* ------------------------------------------------ Datos publicados y avisos */
 .sin-datos form { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sin-datos .clave { margin: 0; }
-.recordar { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-suave); cursor: pointer; }
-.recordar input { accent-color: var(--azul); }
 .publicar { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
 .publicar .clave { display: block; margin-bottom: 10px; }
 .publicar ol { margin: 8px 0; padding-left: 22px; font-size: 13px; }
