@@ -11,17 +11,9 @@
     "mejoramiento/atender_recomendacion.php?atencionid=";
   // actualizar.html (solo en el equipo de quien publica) abre el tablero en modo de actualización
   var ADMIN = document.documentElement.getAttribute("data-modo") === "admin";
-  // Usuarios (de Almera) que en el tablero público también ven "Actualizar datos".
-  // El usuario llega en la dirección: ...?usuario=lmalfonsoc (lo pone el iframe de Almera o el enlace).
-  // No es una clave: quien escriba la dirección también ve la pestaña. Pero solo procesa el Excel en su
-  // propio navegador; para publicar para todos hace falta permiso de escritura en GitHub.
-  var EDITORES = ["lmalfonsoc","easichacag"];
-  var USUARIO = "";
-  try { USUARIO = (new URLSearchParams(location.search).get("usuario") || "").trim().toLowerCase(); } catch (e) { /* sin parámetros */ }
-  var EDITOR = !ADMIN && EDITORES.indexOf(USUARIO) >= 0;
   var PAGINAS = [["pump", "PUMP"], ["planes", "Planes de mejora"], ["efectividad", "Efectividad"],
     ["datos", "Actualizar datos"]];
-  if (!ADMIN && !EDITOR) PAGINAS = PAGINAS.filter(function (x) { return x[0] !== "datos"; });
+  if (!ADMIN) PAGINAS = PAGINAS.filter(function (x) { return x[0] !== "datos"; });
   var AYUDA = "Clic: elige una opción. Ctrl + clic: suma o quita opciones.";
   var CONFIG = { displayModeBar: false, responsive: true };
   // Colores de las porciones, de la más grande a la más chica
@@ -594,144 +586,11 @@
       }))),
       antes && ahora < antes ? aviso("ojo", "Hay menos acciones que antes. Revisa que no sea una exportación antigua o con filtros.") : null,
       h("button", { type: "button", className: "ver", onclick: function () { irA("pump"); } }, "Ver el reporte"),
-      EDITOR ? bloquePublicarDirecto() : bloquePublicar());
+      bloquePublicar());
   }
 
   // ------------------------------------------------- Publicar para todos
   var SUBIR_EN_GITHUB = "https://github.com/calidadHUSRT/tablero-mejoramiento/upload/main";
-  var REPO_API = "https://api.github.com/repos/calidadHUSRT/tablero-mejoramiento";
-  var RAMA = "main";
-  var LLAVE_TOKEN = "tablero-mejoramiento-token-github";
-
-  // Token personal de GitHub de quien publica: se escribe en el tablero y se guarda SOLO en su navegador.
-  // Nunca va en el código (el repositorio es público).
-  function tokenGuardado() {
-    try { return sessionStorage.getItem(LLAVE_TOKEN) || localStorage.getItem(LLAVE_TOKEN) || ""; } catch (e) { return ""; }
-  }
-  function guardarToken(token, recordar) {
-    try {
-      sessionStorage.setItem(LLAVE_TOKEN, token);
-      if (recordar) localStorage.setItem(LLAVE_TOKEN, token); else localStorage.removeItem(LLAVE_TOKEN);
-    } catch (e) { /* el navegador no deja guardar: se pide cada vez */ }
-  }
-  function olvidarToken() {
-    try { sessionStorage.removeItem(LLAVE_TOKEN); localStorage.removeItem(LLAVE_TOKEN); } catch (e) { /* nada */ }
-  }
-
-  /** texto -> base64 (UTF-8), por partes para no reventar con archivos grandes */
-  function aBase64(texto) {
-    var bytes = new TextEncoder().encode(texto), partes = [];
-    for (var i = 0; i < bytes.length; i += 0x8000) {
-      partes.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
-    }
-    return btoa(partes.join(""));
-  }
-
-  async function llamarGitHub(token, metodo, ruta, cuerpo) {
-    var r = await fetch(REPO_API + ruta, {
-      method: metodo, cache: "no-store",
-      headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
-                 "X-GitHub-Api-Version": "2022-11-28" },
-      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-    });
-    var datos = null;
-    try { datos = await r.json(); } catch (e) { /* sin cuerpo */ }
-    if (!r.ok) {
-      var err = new Error((datos && datos.message) || ("HTTP " + r.status));
-      err.estado = r.status;
-      throw err;
-    }
-    return datos;
-  }
-
-  /** sha actual de datos.json en la rama (null si no existe). La lista de la carpeta sirve aunque el archivo pase de 1 MB. */
-  async function shaActual(token) {
-    var lista = await llamarGitHub(token, "GET", "/contents/?ref=" + RAMA);
-    var f = (lista || []).filter(function (x) { return x.name === Compartir.ARCHIVO; })[0];
-    return f ? f.sha : null;
-  }
-
-  async function publicarEnGitHub(token, texto) {
-    var cuerpo = { message: "Datos actualizados por " + (USUARIO || "editor") + " desde el tablero",
-                   content: aBase64(texto), branch: RAMA };
-    for (var intento = 1; intento <= 2; intento++) {
-      var sha = await shaActual(token);
-      if (sha) cuerpo.sha = sha; else delete cuerpo.sha;
-      try {
-        return await llamarGitHub(token, "PUT", "/contents/" + Compartir.ARCHIVO, cuerpo);
-      } catch (e) {
-        if ((e.estado === 409 || e.estado === 422) && intento === 1) continue;  // alguien publicó justo antes
-        throw e;
-      }
-    }
-  }
-
-  function mensajeError(e) {
-    if (e.estado === 401) return "El token no es válido o ya venció. Escribe uno nuevo.";
-    if (e.estado === 403 || e.estado === 404)
-      return "Ese token no tiene permiso para escribir en el repositorio calidadHUSRT/tablero-mejoramiento " +
-        "(necesita acceso a ese repositorio con permiso Contents: Read and write).";
-    if (e instanceof TypeError) return "No se pudo conectar con GitHub. Revisa la conexión a internet.";
-    return "GitHub no aceptó la publicación: " + (e.message || e);
-  }
-
-  /** Publicar directo desde el navegador (editores): sube datos.json al repositorio con el token de la persona */
-  function bloquePublicarDirecto() {
-    var salida = h("div", {});
-    var campo = h("input", { type: "password", className: "clave token", placeholder: "Token de GitHub (github_pat_…)",
-      autocomplete: "off", spellcheck: "false" });
-    var recordar = h("input", { type: "checkbox" });
-    var cajaToken = h("div", { className: "caja-token" },
-      h("label", { className: "etiqueta-token" }, "Token de GitHub", campo),
-      h("label", { className: "recordar" }, recordar, " Recordar en este equipo"));
-    var olvidar = h("button", { type: "button", className: "borrar", onclick: function () {
-      olvidarToken(); ver(cajaToken, true); ver(olvidar, false);
-      llenar(salida, aviso("bien", "Se borró el token de este navegador."));
-    } }, "Olvidar el token");
-    var guardado = tokenGuardado();
-    ver(cajaToken, !guardado); ver(olvidar, !!guardado);
-
-    var boton = h("button", { type: "button", className: "ver", onclick: async function () {
-      var token = (campo.value || "").trim() || tokenGuardado();
-      if (!token) { llenar(salida, aviso("mal", "Escribe tu token de GitHub para publicar.")); campo.focus(); return; }
-      if (!window.confirm("¿Publicar estos datos para todos? Cualquiera con el enlace del tablero los verá.")) return;
-      boton.disabled = true;
-      llenar(salida, aviso("ojo", "Publicando en GitHub…"));
-      try {
-        var texto = Compartir.empaquetar({ datos: estado.datos, origen: estado.origen });
-        var r = await publicarEnGitHub(token, texto);
-        if (campo.value) guardarToken(token, recordar.checked);
-        campo.value = "";
-        ver(cajaToken, false); ver(olvidar, true);
-        var enlace = r && r.commit && r.commit.html_url;
-        llenar(salida, aviso("bien", "Listo: se publicaron los datos. En uno o dos minutos todos los ven; " +
-          "quien tenga el tablero abierto los recibe solo en unos minutos."),
-          enlace ? h("p", {}, h("a", { href: enlace, target: "_blank", rel: "noopener noreferrer" }, "Ver la publicación en GitHub")) : null);
-      } catch (e) {
-        if (e.estado === 401) { olvidarToken(); ver(cajaToken, true); ver(olvidar, false); }
-        llenar(salida, aviso("mal", mensajeError(e)));
-      } finally {
-        boton.disabled = false;
-      }
-    } }, "Publicar ahora para todos");
-
-    return h("section", { className: "publicar" },
-      h("h2", {}, "Publicar para todos"),
-      h("p", {}, "Al publicar, cualquiera con el enlace del tablero podrá ver estos datos, incluidos los nombres ",
-        "de responsables y el texto de los hallazgos."),
-      cajaToken,
-      h("div", {}, boton, " ", olvidar),
-      salida,
-      h("details", { className: "ayuda-token" },
-        h("summary", {}, "¿Cómo obtengo el token?"),
-        h("ol", {},
-          h("li", {}, "Necesitas una cuenta de GitHub con acceso al repositorio calidadHUSRT/tablero-mejoramiento."),
-          h("li", {}, "En GitHub: tu foto → Settings → Developer settings → Personal access tokens → ",
-            h("b", {}, "Fine-grained tokens"), " → Generate new token."),
-          h("li", {}, "Resource owner: ", h("b", {}, "calidadHUSRT"), ". Repository access: ", h("b", {}, "Only select repositories"),
-            " → tablero-mejoramiento. Permissions → Repository → ", h("b", {}, "Contents: Read and write"), "."),
-          h("li", {}, "Copia el token y pégalo aquí. No lo compartas ni lo pegues en otro lado."))));
-  }
 
   /** Descarga datos.json con los datos cargados, para publicarlo en el repositorio */
   function bloquePublicar() {
@@ -764,13 +623,8 @@
     try { await Almacen.borrar(); } catch (e) { /* nada que borrar */ }
     estado.datos = [];
     estado.origen = "Sin datos";
-    if (EDITOR && estado.publicado) {
-      try { usarPublicados(); } catch (e) { /* archivo dañado: queda sin datos */ }
-    }
     construir();
-    llenar(ui.d.resultado, aviso("bien", EDITOR && estado.datos.length
-      ? "Listo: se borraron los datos de este equipo. Ves otra vez los datos publicados."
-      : "Listo: se borraron los datos de este equipo."));
+    llenar(ui.d.resultado, aviso("bien", "Listo: se borraron los datos de este equipo."));
   }
 
   // Datos guardados en este navegador (IndexedDB), para no cargar el Excel cada vez
@@ -799,7 +653,7 @@
 
   // ------------------------------------------------------------ Armado
   function sinDatosPagina(id) {
-    if (!ADMIN && !EDITOR) {
+    if (!ADMIN) {
       return h("div", { id: id, className: "pagina" }, h("section", { className: "panel sin-datos" },
         h("h2", {}, "Aún no hay datos publicados"),
         h("p", {}, "Los datos aparecerán aquí cuando el área de calidad los publique.")));
@@ -841,14 +695,14 @@
     var main = document.querySelector("main");
     llenar(main,
       h("header", {},
-        h("h1", {}, ADMIN ? "Mejoramiento · Actualizar datos" : EDITOR ? "Mejoramiento · " + USUARIO : "Mejoramiento"),
+        h("h1", {}, ADMIN ? "Mejoramiento · Actualizar datos" : "Mejoramiento"),
         radio(PAGINAS.map(function (x) { return [x[1], x[0]]; }), function () { return estado.pagina; },
           function (v) { estado.pagina = v; }, "pestanas"),
         h("span", { className: "origen" }, "Datos: " + estado.origen)),
       hay ? construirPump() : sinDatosPagina("pagina-pump"),
       hay ? construirPlanes() : sinDatosPagina("pagina-planes"),
       hay ? construirEfectividad() : sinDatosPagina("pagina-efectividad"),
-      ADMIN || EDITOR ? construirDatos() : null);
+      ADMIN ? construirDatos() : null);
     actualizar();
   }
 

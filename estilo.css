@@ -441,11 +441,3 @@ button { font: inherit; }
 }
 .anuncio .cerrar { background: transparent; color: #fff; font-size: 18px; line-height: 1; padding: 2px 6px; }
 .anuncio button:focus-visible { outline: none; box-shadow: var(--foco); }
-
-/* Publicar directo (editores) */
-.publicar .caja-token { margin: 6px 0 4px; }
-.publicar .etiqueta-token { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-.publicar .etiqueta-token .clave { display: block; width: min(420px, 100%); margin: 4px 0 0; }
-.publicar .recordar { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-.publicar .ayuda-token { margin-top: 12px; font-size: 13px; }
-.publicar .ayuda-token summary { cursor: pointer; color: var(--azul); }

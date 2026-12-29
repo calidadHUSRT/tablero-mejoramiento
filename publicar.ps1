@@ -6,13 +6,6 @@
 param([string]$mensaje = "")
 Set-Location $PSScriptRoot
 
-# Trae lo que otros publicaron desde el tablero (editores con token), para que el push no sea rechazado
-git pull --rebase --autostash
-if ($LASTEXITCODE -ne 0) {
-  Write-Host "No se pudo traer lo último de GitHub (git pull). Resuélvelo y vuelve a ejecutar. No se publicó nada."
-  exit 1
-}
-
 try { $descargas = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path }
 catch { $descargas = Join-Path $env:USERPROFILE "Downloads" }
 $actual = Join-Path $PSScriptRoot "datos.json"

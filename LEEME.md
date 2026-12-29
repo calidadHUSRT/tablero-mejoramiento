@@ -38,22 +38,6 @@ Solo puede publicar quien tenga permiso de escritura en el repositorio de GitHub
 `datos.json` queda en internet sin cifrar: cualquiera que tenga el enlace puede leerlo.
 El Excel nunca se sube: se procesa en el navegador, y solo sale lo que muestra el tablero.
 
-## Editores: actualizar y publicar desde el tablero
-
-Los usuarios de la lista `EDITORES` en `app.js` (hoy: `lmalfonsoc`) ven la pestaña **Actualizar datos**
-cuando abren el tablero con su usuario en la dirección:
-`https://calidadhusrt.github.io/tablero-mejoramiento/?usuario=lmalfonsoc`.
-No es una clave: quien escriba esa dirección también ve la pestaña, pero sin un token de GitHub
-con permiso no puede publicar nada.
-
-Para **Publicar ahora para todos**, el editor necesita su propio token de GitHub:
-cuenta con acceso a este repositorio → Settings → Developer settings → Personal access tokens →
-**Fine-grained tokens** → Resource owner `calidadHUSRT`, solo el repositorio `tablero-mejoramiento`,
-permiso **Contents: Read and write**. El token se escribe en el tablero y se guarda solo en ese navegador;
-nunca va en el código. El tablero sube `datos.json` a GitHub y todos ven los datos en uno o dos minutos.
-
-`publicar.ps1` hace `git pull` antes de publicar, para traer lo que hayan publicado los editores.
-
 ## Publicar cambios del tablero
 
 Desde esta carpeta:
