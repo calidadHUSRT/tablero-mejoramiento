@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- connect-src 'self': la página solo puede leer archivos de su propio sitio (version.json, datos.cifrado);
-       no puede enviar datos a otros servidores -->
+  <!-- connect-src: la página lee archivos de su propio sitio (version.json, datos.json) y solo habla con la API de GitHub;
+       para publicar datos (editores, con su token). No puede enviar datos a otros servidores -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <title>Mejoramiento</title>
