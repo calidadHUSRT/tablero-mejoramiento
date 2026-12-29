@@ -35,5 +35,5 @@
     }
   }
 
-  window.Compartir = { ARCHIVO: ARCHIVO, disponible: disponible, empaquetar: empaquetar, leer: leer, buscar: buscar };
+  Mejoramiento.modelo.Compartir = { ARCHIVO: ARCHIVO, disponible: disponible, empaquetar: empaquetar, leer: leer, buscar: buscar };
 })();

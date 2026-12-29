@@ -123,5 +123,5 @@
     return filas;
   }
 
-  window.Xlsx = { leerHoja: leerHoja };
+  Mejoramiento.modelo.Xlsx = { leerHoja: leerHoja };
 })();

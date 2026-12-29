@@ -133,7 +133,7 @@
 
   /** Lee un .xlsx (la exportación del SGI o Acciones_Mejorado.xlsx) y devuelve los datos del tablero. */
   async function leerExcel(buffer) {
-    var tabla = objetos(await window.Xlsx.leerHoja(buffer));
+    var tabla = objetos(await Mejoramiento.modelo.Xlsx.leerHoja(buffer));
     var procesado = tabla.encabezados.indexOf("TERMINADAS TOTAL") >= 0;
     var filas;
     if (procesado) {
@@ -286,5 +286,5 @@
     },
   };
 
-  window.Datos = M;
+  Mejoramiento.modelo.Datos = M;
 })();

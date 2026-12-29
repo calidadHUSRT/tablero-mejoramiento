@@ -3,9 +3,18 @@
    version.json lo escribe publicar.ps1 en cada publicación. */
 (function () {
   "use strict";
+  // Espacio común de la aplicación, organizada en modelo, vista y controlador (MVC)
+  window.Mejoramiento = { modelo: {}, controlador: {}, vista: {} };
   var ESTILOS = ["estilo.css"];
-  var SCRIPTS = ["xlsx.js", "datos.js", "compartir.js", "app.js"];
-  var PLOTLY = "plotly.min.js?v=4.1.1";  // cambia muy poco: conserva su propia versión
+  // En orden: cada capa usa solo lo cargado antes que ella
+  var SCRIPTS = [
+    "modelo/xlsx.js", "modelo/datos.js", "modelo/compartir.js", "modelo/almacen.js", "modelo/estado.js",
+    "controlador/filtros.js", "controlador/consultas.js", "controlador/datos.js", "controlador/novedades.js",
+    "vista/graficos.js", "vista/componentes.js", "vista/paginas.js", "vista/app.js",
+    "arranque.js",
+  ];
+  // Librerías: cambian muy poco, conservan su propia versión
+  var LIBRERIAS = ["lib/plotly.min.js?v=4.1.1", "lib/vue.runtime.global.prod.js?v=3.5.48"];
 
   function poner(version) {
     var q = version ? "?v=" + encodeURIComponent(version) : "";
@@ -16,10 +25,10 @@
       l.href = f + q;
       document.head.appendChild(l);
     });
-    [PLOTLY].concat(SCRIPTS.map(function (f) { return f + q; })).forEach(function (src) {
+    LIBRERIAS.concat(SCRIPTS.map(function (f) { return f + q; })).forEach(function (src) {
       var s = document.createElement("script");
       s.src = src;
-      s.async = false;  // en orden: plotly, lector, datos, compartir, app
+      s.async = false;  // en orden: librerías, modelo, controlador, vista
       document.head.appendChild(s);
     });
   }
