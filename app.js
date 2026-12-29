@@ -11,9 +11,17 @@
     "mejoramiento/atender_recomendacion.php?atencionid=";
   // actualizar.html (solo en el equipo de quien publica) abre el tablero en modo de actualización
   var ADMIN = document.documentElement.getAttribute("data-modo") === "admin";
+  // Usuarios (de Almera) que en el tablero público también ven "Actualizar datos".
+  // El usuario llega en la dirección: ...?usuario=lmalfonsoc (lo pone el iframe de Almera o el enlace).
+  // No es una clave: quien escriba la dirección también ve la pestaña. Pero solo procesa el Excel en su
+  // propio navegador; para publicar para todos hace falta permiso de escritura en GitHub.
+  var EDITORES = ["lmalfonsoc"];
+  var USUARIO = "";
+  try { USUARIO = (new URLSearchParams(location.search).get("usuario") || "").trim().toLowerCase(); } catch (e) { /* sin parámetros */ }
+  var EDITOR = !ADMIN && EDITORES.indexOf(USUARIO) >= 0;
   var PAGINAS = [["pump", "PUMP"], ["planes", "Planes de mejora"], ["efectividad", "Efectividad"],
     ["datos", "Actualizar datos"]];
-  if (!ADMIN) PAGINAS = PAGINAS.filter(function (x) { return x[0] !== "datos"; });
+  if (!ADMIN && !EDITOR) PAGINAS = PAGINAS.filter(function (x) { return x[0] !== "datos"; });
   var AYUDA = "Clic: elige una opción. Ctrl + clic: suma o quita opciones.";
   var CONFIG = { displayModeBar: false, responsive: true };
   // Colores de las porciones, de la más grande a la más chica
@@ -602,6 +610,17 @@
       document.body.appendChild(enlace);
       enlace.click();
       enlace.remove();
+      if (EDITOR) {
+        llenar(salida, aviso("bien", "Se descargó " + Compartir.ARCHIVO + " en tu carpeta de Descargas. Falta publicarlo:"),
+          h("ol", {},
+            h("li", {}, "Si tienes permiso en GitHub: abre ", h("a", { href: SUBIR_EN_GITHUB, target: "_blank", rel: "noopener noreferrer" },
+              "Subir archivos al repositorio"), ", arrastra ", h("b", {}, Compartir.ARCHIVO), " y haz clic en ",
+              h("b", {}, "Commit changes"), "."),
+            h("li", {}, "Si no tienes permiso: envía el archivo ", h("b", {}, Compartir.ARCHIVO),
+              " al área de calidad para que lo publique."),
+            h("li", {}, "En uno o dos minutos todos ven los datos nuevos.")));
+        return;
+      }
       llenar(salida, aviso("bien", "Se descargó " + Compartir.ARCHIVO + ". Falta publicarlo:"),
         h("ol", {},
           h("li", {}, "En la carpeta web, ejecuta ", h("b", {}, "publicar.ps1"),
@@ -623,8 +642,13 @@
     try { await Almacen.borrar(); } catch (e) { /* nada que borrar */ }
     estado.datos = [];
     estado.origen = "Sin datos";
+    if (EDITOR && estado.publicado) {
+      try { usarPublicados(); } catch (e) { /* archivo dañado: queda sin datos */ }
+    }
     construir();
-    llenar(ui.d.resultado, aviso("bien", "Listo: se borraron los datos de este equipo."));
+    llenar(ui.d.resultado, aviso("bien", EDITOR && estado.datos.length
+      ? "Listo: se borraron los datos de este equipo. Ves otra vez los datos publicados."
+      : "Listo: se borraron los datos de este equipo."));
   }
 
   // Datos guardados en este navegador (IndexedDB), para no cargar el Excel cada vez
@@ -653,7 +677,7 @@
 
   // ------------------------------------------------------------ Armado
   function sinDatosPagina(id) {
-    if (!ADMIN) {
+    if (!ADMIN && !EDITOR) {
       return h("div", { id: id, className: "pagina" }, h("section", { className: "panel sin-datos" },
         h("h2", {}, "Aún no hay datos publicados"),
         h("p", {}, "Los datos aparecerán aquí cuando el área de calidad los publique.")));
@@ -695,14 +719,14 @@
     var main = document.querySelector("main");
     llenar(main,
       h("header", {},
-        h("h1", {}, ADMIN ? "Mejoramiento · Actualizar datos" : "Mejoramiento"),
+        h("h1", {}, ADMIN ? "Mejoramiento · Actualizar datos" : EDITOR ? "Mejoramiento · " + USUARIO : "Mejoramiento"),
         radio(PAGINAS.map(function (x) { return [x[1], x[0]]; }), function () { return estado.pagina; },
           function (v) { estado.pagina = v; }, "pestanas"),
         h("span", { className: "origen" }, "Datos: " + estado.origen)),
       hay ? construirPump() : sinDatosPagina("pagina-pump"),
       hay ? construirPlanes() : sinDatosPagina("pagina-planes"),
       hay ? construirEfectividad() : sinDatosPagina("pagina-efectividad"),
-      ADMIN ? construirDatos() : null);
+      ADMIN || EDITOR ? construirDatos() : null);
     actualizar();
   }
 
