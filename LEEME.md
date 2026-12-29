@@ -1,7 +1,7 @@
 # Tablero de Mejoramiento (versión web)
 
-La misma versión del tablero de Python, hecha solo con HTML y JavaScript. No necesita
-servidor con Python ni certificado propio: está publicada en GitHub Pages, que ya da HTTPS:
+Tablero de mejoramiento (PUMP, Planes de mejora y Efectividad) hecho solo con HTML y JavaScript.
+No necesita servidor ni certificado propio: está publicado en GitHub Pages, que ya da HTTPS:
 https://calidadhusrt.github.io/tablero-mejoramiento/
 
 ## Cómo se usa
@@ -62,7 +62,7 @@ desde `cargar.js`, en este orden. Cada capa solo usa las que se cargaron antes q
 | Vista | Cómo se ve: componentes de Vue y figuras de Plotly | `vista/` |
 
 - `modelo/xlsx.js`: lector de Excel, sin librerías.
-- `modelo/datos.js`: ETL y medidas (equivale a `etl.py`, `datos.py` y `privacidad.py`).
+- `modelo/datos.js`: ETL de la exportación del SGI, medidas y ocultar documentos de identidad.
 - `modelo/compartir.js`: genera y lee `datos.json`.
 - `modelo/almacen.js`: guarda los datos en el navegador de quien publica (IndexedDB).
 - `modelo/estado.js`: estado del tablero (datos, página, filtros elegidos) con `Vue.reactive`.
@@ -93,8 +93,3 @@ Otros archivos:
 **Volver a la versión anterior (sin Vue):** está guardada en git con la etiqueta `antes-mvc-vue`.
 
 **No subas archivos .xlsx, .xls ni .csv al repositorio**: el `.gitignore` los bloquea.
-
-## Diferencias con la versión de Python
-
-- No genera `Acciones_Mejorado.xlsx` para descargar.
-- Al cambiar las reglas del ETL o de las medidas, hay que cambiarlas en los dos lados.

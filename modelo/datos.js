@@ -1,4 +1,4 @@
-/* ETL y medidas del tablero: las mismas reglas de etl.py, datos.py y privacidad.py. */
+/* MODELO · ETL de la exportación del SGI, medidas del tablero (las del .pbix) y ocultar documentos de identidad. */
 (function () {
   "use strict";
 
