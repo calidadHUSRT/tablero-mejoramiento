@@ -15,7 +15,7 @@
   // El usuario llega en la dirección: ...?usuario=lmalfonsoc (lo pone el iframe de Almera o el enlace).
   // No es una clave: quien escriba la dirección también ve la pestaña. Pero solo procesa el Excel en su
   // propio navegador; para publicar para todos hace falta permiso de escritura en GitHub.
-  var EDITORES = ["lmalfonsoc"];
+  var EDITORES = ["lmalfonsoc","easichacag"];
   var USUARIO = "";
   try { USUARIO = (new URLSearchParams(location.search).get("usuario") || "").trim().toLowerCase(); } catch (e) { /* sin parámetros */ }
   var EDITOR = !ADMIN && EDITORES.indexOf(USUARIO) >= 0;
