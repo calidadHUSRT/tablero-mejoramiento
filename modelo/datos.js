@@ -230,8 +230,10 @@
         if (vacio(f.plan)) return;
         var p = planes.get(f.plan);
         if (!p) {
-          p = { plan: f.plan, atencion: null, hallazgo: null, fuente: null, unidad: null,
-                acciones: new Set(), terminadas: new Set() };
+          p = {
+            plan: f.plan, atencion: null, hallazgo: null, fuente: null, unidad: null,
+            acciones: new Set(), terminadas: new Set()
+          };
           planes.set(f.plan, p);
         }
         ["atencion", "hallazgo", "fuente", "unidad"].forEach(function (c) {
@@ -257,8 +259,10 @@
         var clave = [f.atencion, f.anio, f.mes, f.responsable, f.fuente].join("\u0001");
         var g = grupos.get(clave);
         if (!g) {
-          g = { atencion: f.atencion, anio: f.anio, mes: f.mes, responsable: f.responsable,
-                fuente: f.fuente, acciones: new Set() };
+          g = {
+            atencion: f.atencion, anio: f.anio, mes: f.mes, responsable: f.responsable,
+            fuente: f.fuente, acciones: new Set()
+          };
           grupos.set(clave, g);
         }
         if (!vacio(f.actividad)) g.acciones.add(f.actividad);
